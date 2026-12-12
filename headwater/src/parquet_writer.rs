@@ -32,6 +32,7 @@ pub fn schema(service: Service) -> SchemaRef {
     Arc::new(Schema::new(vec![
         Field::new("site_no", DataType::Utf8, false),
         Field::new("param_cd", DataType::Utf8, false),
+        Field::new("statistic_id", DataType::Utf8, true),
         Field::new("datetime", datetime_type(service), false),
         Field::new("value", DataType::Float64, false),
         Field::new("qualifiers", DataType::Utf8, true),
@@ -73,6 +74,7 @@ fn datetime_column(readings: &[SiteReading], service: Service) -> Result<ArrayRe
 pub fn build_batch(readings: &[SiteReading], service: Service) -> Result<RecordBatch> {
     let site_no: StringArray = readings.iter().map(|r| Some(r.site_no.as_str())).collect();
     let param_cd: StringArray = readings.iter().map(|r| Some(r.param_cd.as_str())).collect();
+    let statistic_id: StringArray = readings.iter().map(|r| r.statistic_id.as_deref()).collect();
     let datetime = datetime_column(readings, service)?;
     let value: Float64Array = readings.iter().map(|r| Some(r.value)).collect();
     let qualifiers: StringArray = readings
@@ -98,6 +100,7 @@ pub fn build_batch(readings: &[SiteReading], service: Service) -> Result<RecordB
         vec![
             Arc::new(site_no),
             Arc::new(param_cd),
+            Arc::new(statistic_id),
             datetime,
             Arc::new(value),
             Arc::new(qualifiers),
@@ -135,4 +138,34 @@ pub fn write_batch(batch: &RecordBatch, output: &Path) -> Result<()> {
 pub fn write(readings: &[SiteReading], service: Service, output: &Path) -> Result<()> {
     let batch = build_batch(readings, service)?;
     write_batch(&batch, output)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use arrow::array::AsArray;
+    use chrono::NaiveDate;
+
+    #[test]
+    fn statistic_id_keeps_a_days_max_min_mean_apart() {
+        let day = ReadingTime::Date(NaiveDate::from_ymd_opt(2026, 11, 1).unwrap());
+        let reading = |stat: Option<&str>, value| SiteReading {
+            site_no: "USGS-01646500".to_string(),
+            param_cd: "00010".to_string(),
+            statistic_id: stat.map(str::to_string),
+            datetime: day,
+            value,
+            qualifiers: String::new(),
+            latitude: 0.0,
+            longitude: 0.0,
+            approval_status: "Provisional".to_string(),
+            last_modified: None,
+        };
+        let readings = [reading(Some("00001"), 15.9), reading(Some("00002"), 15.2), reading(None, 15.5)];
+
+        let batch = build_batch(&readings, Service::Daily).unwrap();
+
+        let stats: Vec<Option<&str>> = batch.column_by_name("statistic_id").unwrap().as_string::<i32>().iter().collect();
+        assert_eq!(stats, [Some("00001"), Some("00002"), None]);
+    }
 }

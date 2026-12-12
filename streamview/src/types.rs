@@ -39,6 +39,11 @@ impl Service {
 pub struct SiteReadingRow {
     pub site_no: String,
     pub param_cd: String,
+    /// USGS statistic code (`00001` max, `00002` min, `00003` mean, ...):
+    /// daily water temperature, for one, has all three for each date. `None`
+    /// for rows written before headwater recorded it.
+    #[serde(default)]
+    pub statistic_id: Option<String>,
     pub service: String,
     pub year: String,
     pub datetime: String,

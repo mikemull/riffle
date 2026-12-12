@@ -28,6 +28,11 @@ struct Geometry {
 struct Properties {
     monitoring_location_id: String,
     parameter_code: String,
+    // Which statistic a value is (00001 daily max, 00002 min, 00003 mean,
+    // 00011 instantaneous, ...); some daily parameters, e.g. water
+    // temperature, return max, min and mean for the same day.
+    #[serde(default)]
+    statistic_id: Option<String>,
     time: String,
     // Can be JSON null (e.g. ice-affected periods with no numeric reading).
     value: Option<String>,
@@ -155,6 +160,7 @@ pub fn fetch_collection(
             readings.push(SiteReading {
                 site_no: p.monitoring_location_id,
                 param_cd: p.parameter_code,
+                statistic_id: p.statistic_id,
                 datetime,
                 value,
                 qualifiers: p.qualifier.unwrap_or_default(),

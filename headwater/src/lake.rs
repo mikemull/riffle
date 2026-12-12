@@ -165,7 +165,7 @@ fn dates_of(array: &ArrayRef) -> Result<Vec<NaiveDate>> {
 /// files, so re-running an overlapping date range produces duplicate rows in
 /// that partition -- acceptable for this prototype; dedupe downstream if
 /// needed (e.g. keep the row with the greatest `last_modified` per
-/// site/param/datetime).
+/// site/param/statistic/datetime).
 pub fn write_partitioned(
     root: &Path,
     readings: &[SiteReading],
@@ -208,7 +208,7 @@ mod tests {
         assert!(schema.field_with_name("site_no").is_err());
         assert!(schema.field_with_name("param_cd").is_err());
         // Everything else from parquet_writer::schema() should survive.
-        for name in ["datetime", "value", "qualifiers", "latitude", "longitude", "approval_status", "last_modified"] {
+        for name in ["statistic_id", "datetime", "value", "qualifiers", "latitude", "longitude", "approval_status", "last_modified"] {
             assert!(schema.field_with_name(name).is_ok(), "missing column {name}");
         }
     }

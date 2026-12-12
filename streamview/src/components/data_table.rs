@@ -48,6 +48,7 @@ pub fn DataTable(rows: Vec<SiteReadingRow>) -> impl IntoView {
                     <tr>
                         <th>"Site"</th>
                         <th>"Param"</th>
+                        <th>"Stat"</th>
                         <th>"Date"</th>
                         <th>"Value"</th>
                         <th>"Approval"</th>
@@ -65,6 +66,7 @@ pub fn DataTable(rows: Vec<SiteReadingRow>) -> impl IntoView {
                                         <tr>
                                             <td>{r.site_no.clone()}</td>
                                             <td>{r.param_cd.clone()}</td>
+                                            <td>{r.statistic_id.clone().unwrap_or_default()}</td>
                                             <td>{r.datetime.clone()}</td>
                                             <td>{r.value}</td>
                                             <td>{r.approval_status.clone()}</td>

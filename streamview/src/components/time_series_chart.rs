@@ -25,16 +25,20 @@ fn parse_date(datetime: &str) -> Option<DateTime<Utc>> {
         .map(|dt| dt.and_utc())
 }
 
-/// One small chart per site, rather than one multi-line chart. Chartistry's
+/// One small chart per site (and per statistic, when a site has e.g. daily
+/// max/min/mean), rather than one multi-line chart. Chartistry's
 /// `Series`/`Line` API extracts each line from a fixed struct field via a
 /// closure, which fits a known, fixed set of series -- not a dynamic,
 /// filter-selected number of sites. Small multiples sidestep that mismatch.
 #[component]
 pub fn TimeSeriesChart(rows: Vec<SiteReadingRow>) -> impl IntoView {
-    let mut by_site: BTreeMap<String, Vec<ChartPoint>> = BTreeMap::new();
+    let mut by_site: BTreeMap<(String, Option<String>), Vec<ChartPoint>> = BTreeMap::new();
     for row in &rows {
         if let Some(x) = parse_date(&row.datetime) {
-            by_site.entry(row.site_no.clone()).or_default().push(ChartPoint { x, value: row.value });
+            by_site
+                .entry((row.site_no.clone(), row.statistic_id.clone()))
+                .or_default()
+                .push(ChartPoint { x, value: row.value });
         }
     }
     for points in by_site.values_mut() {
@@ -45,13 +49,17 @@ pub fn TimeSeriesChart(rows: Vec<SiteReadingRow>) -> impl IntoView {
         <div class="charts">
             {by_site
                 .into_iter()
-                .map(|(site_no, points)| {
+                .map(|((site_no, statistic_id), points)| {
+                    let title = match statistic_id {
+                        Some(stat) => format!("{site_no} (stat {stat})"),
+                        None => site_no,
+                    };
                     let data: Signal<Vec<ChartPoint>> = Signal::derive(move || points.clone());
                     view! {
                         <div class="chart">
                             <Chart
                                 aspect_ratio=AspectRatio::from_outer_ratio(600.0, 250.0)
-                                top=RotatedLabel::middle(site_no.clone())
+                                top=RotatedLabel::middle(title.clone())
                                 left=TickLabels::aligned_floats()
                                 bottom=TickLabels::timestamps()
                                 inner=[

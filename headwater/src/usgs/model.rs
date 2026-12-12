@@ -40,6 +40,10 @@ impl ReadingTime {
 pub struct SiteReading {
     pub site_no: String,
     pub param_cd: String,
+    /// USGS statistic code, e.g. `00003` (daily mean) or `00011`
+    /// (instantaneous). Distinguishes a day's max/min/mean values, which
+    /// otherwise share site, parameter and date.
+    pub statistic_id: Option<String>,
     pub datetime: ReadingTime,
     pub value: f64,
     pub qualifiers: String,
